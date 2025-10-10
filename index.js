@@ -134,7 +134,7 @@ const users=[{id:1, name: 'Alice Johnson'},
     {id:3, name: 'John Doe'},
     {id:4, name: 'Wannabe Johnson'}
 ]
-const insertUsers=db.prepare(`INSERT INTO users(id, name) VALUES (?, ?)`)
+const insertUsers=db.prepare(`INSERT OR IGNORE INTO users(id, name) VALUES (?, ?)`)
 users.forEach(u=>{insertUsers.run(
     u.id,
     u.name
@@ -156,6 +156,50 @@ const newUserResult=insertNewUsers.run(
 )
 res.status(201).send('new user added successfully')
 })
+app.get("/sessions/:id/attend" , (req,res)=>{
+    const sessionId=parseInt(req.params.id)
+    const attendees=db.prepare(`SELECT COUNT(*) AS attending_users FROM attendances where session_id=? `).get(sessionId)
+    res.json({sessionId:sessionId, attending_users: attendees.attending_users})
+
+})
+
+// Example for Express.js
+app.get('/sessions/:id', (req, res) => {
+  const sessionId = parseInt(req.params.id);
+  const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId);
+  if (!session) {
+    return res.status(404).json({ message: 'Session not found' });
+  }
+  res.json(session);
+});
+app.post('/sessions/:id/attend', (req, res) => {
+  const sessionId = parseInt(req.params.id);
+  const { name } = req.body;
+
+  if (!name|| !name.trim()) {
+    return res.status(400).json({ message: 'userName is required' });
+  }
+
+  // 1️⃣ Check if session exists
+  const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId);
+  if (!session) {
+    return res.status(404).json({ message: 'Session not found' });
+  }
+
+  // 2️⃣ Check if user exists, create if not
+  let user = db.prepare('SELECT * FROM users WHERE name = ?').get(name.trim());
+  if (!user) {
+    const info = db.prepare('INSERT INTO users (name) VALUES (?)').run(name.trim());
+    user = { id: info.lastInsertRowid, name: name.trim() };
+  }
+
+  // 3️⃣ Add attendance (ignore duplicates)
+  const insertAttendance = db.prepare('INSERT OR IGNORE INTO attendances (user_id, session_id) VALUES (?, ?)');
+  insertAttendance.run(user.id, sessionId);
+
+  // 4️⃣ Respond to frontend
+  res.json({ message: `${user.name} is now attending ${session.name}` });
+});
 
 app.listen(port,()=>{
     console.log(`Session backend service listening at http://localhost:${port}`);
