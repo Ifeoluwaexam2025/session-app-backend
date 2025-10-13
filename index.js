@@ -420,6 +420,7 @@ app.post('/sessions', async (req, res) => {
   if (isPublic === 0 || isPublic === "0") {
     managementCode = Math.random().toString(36).slice(2, 8).toUpperCase();
   }
+  console.log('Creating session with:', { name, isPublic });
 
   const result = await pool.query(
     `INSERT INTO sessions (name, category, description, location, date, time, maxParticipants, isPublic, managementCode)
