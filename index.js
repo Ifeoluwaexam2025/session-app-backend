@@ -264,7 +264,6 @@ app.use(express.json());
 // ---------------------------
 const sampleSessions = [
   {
-    id: 1,
     category: 'Sport',
     description: 'Join us for a fun game of football!',
     name: 'Football',
@@ -275,7 +274,6 @@ const sampleSessions = [
     isPublic: 1
   },
   {
-    id: 2,
     category: 'Music',
     description: 'Learn to play the guitar with our expert instructors.',
     name: 'Guitar Lessons',
@@ -286,7 +284,6 @@ const sampleSessions = [
     isPublic: 1
   },
   {
-    id: 3,
     category: 'Art',
     description: 'Explore your creativity in our painting class.',
     name: 'Painting Class',
@@ -297,7 +294,6 @@ const sampleSessions = [
     isPublic: 1
   },
   {
-    id: 4,
     category: 'Study',
     description: 'Enhance your Java skills in our workshop.',
     name: 'Java Workshop',
@@ -310,66 +306,61 @@ const sampleSessions = [
 ];
 
 const sampleUsers = [
-  { id: 1, name: 'Alice Johnson' },
-  { id: 2, name: 'John Smith' },
-  { id: 3, name: 'John Doe' },
-  { id: 4, name: 'Wannabe Johnson' }
+  { name: 'Alice Johnson' },
+  { name: 'John Smith' },
+  { name: 'John Doe' },
+  { name: 'Wannabe Johnson' }
 ];
+// async function seedData() {
+//   // Sessions: Use a unique constraint on (name, date, time)
+//   const insertSessionQuery = `
+//     INSERT INTO sessions 
+//       (name, category, description, location, date, time, maxParticipants, isPublic)
+//     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+//     ON CONFLICT (name, date, time) DO NOTHING`;
 
-// ---------------------------
-// Database Seeding
-// ---------------------------
-// ---------------------------
-// Database Seeding (Safe for async + PostgreSQL)
-// ---------------------------
-async function seedData() {
-  const insertSessionQuery = `
-    INSERT INTO sessions 
-      (name, category, description, location, date, time, maxParticipants, isPublic)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-    ON CONFLICT (name, date, time) DO NOTHING`; // avoid duplicates based on unique combination
+//   // Loop through sample sessions
+//   for (const s of sampleSessions) {
+//     try {
+//       // Skip any session with missing required fields
+//       if (!s.name || !s.category || !s.date || !s.time) {
+//         console.warn('Skipping session due to missing required fields:', s);
+//         continue;
+//       }
 
-  sampleSessions.forEach(async (s) => {
-    try {
-      // Skip any session with missing required fields
-      if (!s.name || !s.category || !s.date || !s.time) {
-        console.warn('Skipping session due to missing required fields:', s);
-        return;
-      }
+//       await pool.query(insertSessionQuery, [
+//         s.name,
+//         s.category,
+//         s.description || '',
+//         s.location || '',
+//         s.date,
+//         s.time,
+//         s.maxParticipants || 0,
+//         s.isPublic // keep as-is (1/0)
+//       ]);
+//     } catch (err) {
+//       console.error('Error inserting session:', s, err.message);
+//     }
+//   }
 
-      await pool.query(insertSessionQuery, [
-        s.name,
-        s.category,
-        s.description || '', // default to empty string
-        s.location || '',
-        s.date,
-        s.time,
-        s.maxParticipants || 0,
-        s.isPublic !== undefined ? s.isPublic : true
-      ]);
-    } catch (err) {
-      console.error('Error inserting session:', s, err.message);
-    }
-  });
+//   // Users: unique constraint on name
+//   const insertUserQuery = `
+//     INSERT INTO users (name)
+//     VALUES ($1)
+//     ON CONFLICT (name) DO NOTHING`;
 
-  const insertUserQuery = `
-    INSERT INTO users (name)
-    VALUES ($1)
-    ON CONFLICT (name) DO NOTHING`; // avoid duplicates
-
-  sampleUsers.forEach(async (u) => {
-    try {
-      if (!u.name) {
-        console.warn('Skipping user with missing name:', u);
-        return;
-      }
-
-      await pool.query(insertUserQuery, [u.name]);
-    } catch (err) {
-      console.error('Error inserting user:', u, err.message);
-    }
-  });
-}
+//   for (const u of sampleUsers) {
+//     try {
+//       if (!u.name) {
+//         console.warn('Skipping user with missing name:', u);
+//         continue;
+//       }
+//       await pool.query(insertUserQuery, [u.name]);
+//     } catch (err) {
+//       console.error('Error inserting user:', u, err.message);
+//     }
+//   }
+// }
 // ---------------------------
 // API ROUTES
 // ---------------------------
@@ -485,7 +476,6 @@ app.delete('/attendance/:code', async (req, res) => {
 // ---------------------------
 async function startServer() {
   await createTablesIfNotExists();
-  await seedData();
   app.listen(port, () => console.log(`🚀 Server running on port ${port}`));
 }
 
