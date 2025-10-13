@@ -373,8 +373,44 @@ app.get('/', (req, res) => {
 // Get all sessions
 app.get('/sessions', async (req, res) => {
   const result = await pool.query('SELECT * FROM sessions ORDER BY id ASC');
-  res.json(result.rows);
+  const sessions = result.rows.map(s => ({
+    id: s.id,
+    name: s.name,
+    category: s.category,
+    description: s.description,
+    location: s.location,
+    date: s.date,
+    time: s.time,
+    maxParticipants: s.maxparticipants,   // camelCase
+    managementCode: s.managementcode,     // camelCase
+    isPublic: s.ispublic                  // camelCase
+  }));
+  res.json(sessions);
 });
+
+// Get single session
+app.get('/sessions/:id', async (req, res) => {
+  const { id } = req.params;
+  const result = await pool.query('SELECT * FROM sessions WHERE id = $1', [id]);
+  if (result.rowCount === 0) return res.status(404).json({ message: 'Session not found' });
+
+  const s = result.rows[0];
+  const session = {
+    id: s.id,
+    name: s.name,
+    category: s.category,
+    description: s.description,
+    location: s.location,
+    date: s.date,
+    time: s.time,
+    maxParticipants: s.maxparticipants,
+    managementCode: s.managementcode,
+    isPublic: s.ispublic
+  };
+
+  res.json(session);
+});
+
 
 // Create a new session
 app.post('/sessions', async (req, res) => {
@@ -394,13 +430,13 @@ app.post('/sessions', async (req, res) => {
   res.status(201).json({ message: 'Session created', data: result.rows[0] });
 });
 
-// Get single session
-app.get('/sessions/:id', async (req, res) => {
-  const { id } = req.params;
-  const result = await pool.query('SELECT * FROM sessions WHERE id = $1', [id]);
-  if (result.rowCount === 0) return res.status(404).json({ message: 'Session not found' });
-  res.json(result.rows[0]);
-});
+// // Get single session
+// app.get('/sessions/:id', async (req, res) => {
+//   const { id } = req.params;
+//   const result = await pool.query('SELECT * FROM sessions WHERE id = $1', [id]);
+//   if (result.rowCount === 0) return res.status(404).json({ message: 'Session not found' });
+//   res.json(result.rows[0]);
+// });
 
 // Get private session by management code
 app.get('/sessions/private/:mnC', async (req, res) => {
