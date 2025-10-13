@@ -4,7 +4,7 @@ const app = express();
 const port = 3000;
 const Database = require('better-sqlite3')
 
-const db = new Database('project.db')
+const db = new Database('project3.db')
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -20,6 +20,7 @@ db.exec(`
     date TEXT,
     time TEXT,
     maxParticipants INTEGER,
+    managementCode TEXT,
     isPublic INTEGER DEFAULT 1  -- 1 = public, 0 = private
   );
 
@@ -27,6 +28,7 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER,
     session_id INTEGER,
+    attendanceCode TEXT,
     UNIQUE(user_id, session_id),
     FOREIGN KEY(user_id) REFERENCES users(id),
     FOREIGN KEY(session_id) REFERENCES sessions(id)
@@ -112,9 +114,15 @@ app.post('/sessions',(req,res)=>{
     date,
     time,
     maxParticipants,isPublic}=req.body;
+     // Generate management code only for private sessions
+  let managementCode = null;
+  if (isPublic === 0 || isPublic === "0") {
+    // Generate a random 8-character code
+    managementCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+  }
     const insertNewSession= db.prepare(`
-        INSERT INTO sessions ( name, category, description, location, date, time, maxParticipants, isPublic) 
-        VALUES(?, ?, ?, ?, ?, ?, ?, ?)`)
+        INSERT INTO sessions ( name, category, description, location, date, time, maxParticipants, isPublic,managementCode) 
+        VALUES(?, ?, ?, ?, ?, ?, ?, ?,?)`)
     const result= insertNewSession.run(
         name,
         category,
@@ -123,9 +131,11 @@ app.post('/sessions',(req,res)=>{
         date,
         time,
         maxParticipants,
-        isPublic
+        isPublic,
+        managementCode
     )
-    res.send('New Session created successfully.')
+    
+    res.json({managementCode})
     console.log(result)
 
 });
@@ -162,8 +172,21 @@ app.get("/sessions/:id/attend" , (req,res)=>{
     res.json({sessionId:sessionId, attending_users: attendees.attending_users})
 
 })
+app.get('/sessions/private/:mnC', (req, res) => {
+  const mnC = req.params.mnC;
+  const privateSession = db
+    .prepare(`SELECT * FROM sessions WHERE managementCode = ? AND isPublic = 0`)
+    .get(mnC);
 
-// Example for Express.js
+  if (!privateSession) {
+    return res.status(404).json({ message: 'Private session not found' });
+  }
+
+  res.json(privateSession);
+});
+
+
+
 app.get('/sessions/:id', (req, res) => {
   const sessionId = parseInt(req.params.id);
   const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId);
@@ -193,13 +216,33 @@ app.post('/sessions/:id/attend', (req, res) => {
     user = { id: info.lastInsertRowid, name: name.trim() };
   }
 
-  // 3️⃣ Add attendance (ignore duplicates)
-  const insertAttendance = db.prepare('INSERT OR IGNORE INTO attendances (user_id, session_id) VALUES (?, ?)');
-  insertAttendance.run(user.id, sessionId);
+  const attendanceCode=Math.random().toString(36).slice(2,8).toUpperCase();
 
+
+  // 3️⃣ Add attendance (ignore duplicates)
+  const insertAttendance = db.prepare('INSERT OR IGNORE INTO attendances (user_id, session_id,attendanceCode) VALUES (?, ?,?)');
+  insertAttendance.run(user.id, sessionId,attendanceCode);
+
+  
   // 4️⃣ Respond to frontend
-  res.json({ message: `${user.name} is now attending ${session.name}` });
+  res.json({ message: `${user.name} is now attending ${session.name}`,
+             attendanceCode
+   });
 });
+
+app.delete('/attendance/:code', (req, res) => {
+  const { code } = req.params;
+
+  const attendance = db.prepare('DELETE FROM attendances WHERE attendanceCode = ?').run(code);
+
+  if (attendance.changes > 0) {
+    res.json({ message: 'Attendance removed successfully' });
+  } else {
+    res.status(404).json({ message: 'Attendance not found or invalid code' });
+  }
+});
+
+
 
 app.listen(port,()=>{
     console.log(`Session backend service listening at http://localhost:${port}`);
