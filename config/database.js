@@ -16,8 +16,8 @@ const pool = new Pool({
 });
 
 async function createTablesIfNotExists() {
-  const queries = `
-    CREATE TABLE IF NOT EXISTS users (
+  const queries = 
+    `CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       name TEXT UNIQUE NOT NULL
     );
@@ -41,8 +41,7 @@ async function createTablesIfNotExists() {
       session_id INTEGER REFERENCES sessions(id) ON DELETE CASCADE,
       attendanceCode TEXT,
       UNIQUE(user_id, session_id)
-    );
-  `;
+    );`;
   await pool.query(queries);
   console.log('✅ Azure PostgreSQL tables checked/created successfully');
 }
