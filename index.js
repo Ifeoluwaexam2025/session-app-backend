@@ -319,31 +319,57 @@ const sampleUsers = [
 // ---------------------------
 // Database Seeding
 // ---------------------------
+// ---------------------------
+// Database Seeding (Safe for async + PostgreSQL)
+// ---------------------------
 async function seedData() {
   const insertSessionQuery = `
-    INSERT INTO sessions ( name, category, description, location, date, time, maxParticipants, isPublic)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8 )`;
-  sampleSessions.forEach((s) => {
-    pool.query(insertSessionQuery, [
-      s.name,
-      s.category,
-      s.description,
-      s.location,
-      s.date,
-      s.time,
-      s.maxParticipants,
-      s.isPublic
-    ]);
+    INSERT INTO sessions 
+      (name, category, description, location, date, time, maxParticipants, isPublic)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    ON CONFLICT (name, date, time) DO NOTHING`; // avoid duplicates based on unique combination
+
+  sampleSessions.forEach(async (s) => {
+    try {
+      // Skip any session with missing required fields
+      if (!s.name || !s.category || !s.date || !s.time) {
+        console.warn('Skipping session due to missing required fields:', s);
+        return;
+      }
+
+      await pool.query(insertSessionQuery, [
+        s.name,
+        s.category,
+        s.description || '', // default to empty string
+        s.location || '',
+        s.date,
+        s.time,
+        s.maxParticipants || 0,
+        s.isPublic !== undefined ? s.isPublic : true
+      ]);
+    } catch (err) {
+      console.error('Error inserting session:', s, err.message);
+    }
   });
 
   const insertUserQuery = `
-    INSERT INTO users ( name)
-    VALUES ($1)`;
-  sampleUsers.forEach((u) => {
-    pool.query(insertUserQuery, [ u.name]);
+    INSERT INTO users (name)
+    VALUES ($1)
+    ON CONFLICT (name) DO NOTHING`; // avoid duplicates
+
+  sampleUsers.forEach(async (u) => {
+    try {
+      if (!u.name) {
+        console.warn('Skipping user with missing name:', u);
+        return;
+      }
+
+      await pool.query(insertUserQuery, [u.name]);
+    } catch (err) {
+      console.error('Error inserting user:', u, err.message);
+    }
   });
 }
-
 // ---------------------------
 // API ROUTES
 // ---------------------------
