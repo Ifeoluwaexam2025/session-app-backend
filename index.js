@@ -416,16 +416,21 @@ app.get('/sessions/:id', async (req, res) => {
 app.post('/sessions', async (req, res) => {
   const { name, category, description, location, date, time, maxParticipants, isPublic } = req.body;
   let managementCode = null;
+  const isPublicNum = Number(isPublic); // ensure it's a number
 
-  if (isPublic === 0 || isPublic === "0") {
-    managementCode = Math.random().toString(36).slice(2, 8).toUpperCase();
-  }
-  console.log('Creating session with:', { name, isPublic });
+
+if (isPublicNum === 0) {
+  managementCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+
+  
+  console.log('Creating session with:', { name, isPublicNum });
 
   const result = await pool.query(
     `INSERT INTO sessions (name, category, description, location, date, time, maxParticipants, isPublic, managementCode)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-    [name, category, description, location, date, time, maxParticipants, isPublic, managementCode]
+    [name, category, description, location, date, time, maxParticipants, isPublicNum, managementCode]
   );
 
   res.status(201).json({ message: 'Session created', data: result.rows[0] });
