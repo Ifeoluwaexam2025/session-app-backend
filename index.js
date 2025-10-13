@@ -322,7 +322,7 @@ const sampleUsers = [
 async function seedData() {
   const insertSessionQuery = `
     INSERT INTO sessions ( name, category, description, location, date, time, maxParticipants, isPublic)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8 )
     ON CONFLICT (id) DO NOTHING
   `;
   sampleSessions.forEach((s) => {
@@ -341,7 +341,7 @@ async function seedData() {
   const insertUserQuery = `
     INSERT INTO users ( name)
     VALUES ($1)
-    ON CONFLICT (id) DO NOTHING
+    ON CONFLICT (name) DO NOTHING
   `;
   sampleUsers.forEach((u) => {
     pool.query(insertUserQuery, [ u.name]);
