@@ -323,7 +323,7 @@ async function seedData() {
   const insertSessionQuery = `
     INSERT INTO sessions ( name, category, description, location, date, time, maxParticipants, isPublic)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8 )
-    ON CONFLICT (id) DO NOTHING
+    ON CONFLICT (name) DO NOTHING
   `;
   sampleSessions.forEach((s) => {
     pool.query(insertSessionQuery, [
