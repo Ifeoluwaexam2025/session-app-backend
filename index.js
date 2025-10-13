@@ -410,39 +410,55 @@ app.get('/sessions/:id', async (req, res) => {
 
   res.json(session);
 });
-
-
 // Create a new session
 app.post('/sessions', async (req, res) => {
-  const { name, category, description, location, date, time, maxParticipants, isPublic } = req.body;
-  let managementCode = null;
-  const isPublicNum = Number(isPublic); // ensure it's a number
+  try {
+    const { name, category, description, location, date, time, maxParticipants, isPublic } = req.body;
 
+    // Ensure isPublic is a number (0 or 1)
+    const isPublicNum = Number(isPublic);
+    let managementCode = null;
 
-if (isPublicNum === 0) {
-  managementCode = Math.random().toString(36).slice(2, 8).toUpperCase();
-}
+    // Generate management code if session is private
+    if (isPublicNum === 0) {
+      managementCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+    }
 
+    console.log('Creating session with:', { name, isPublic: isPublicNum, managementCode });
 
-  
-  console.log('Creating session with:', { name, isPublicNum });
+    // Insert into DB
+    const result = await pool.query(
+      `INSERT INTO sessions
+        (name, category, description, location, date, time, maxParticipants, isPublic, managementCode)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [name, category, description, location, date, time, maxParticipants, isPublicNum, managementCode]
+    );
 
-  const result = await pool.query(
-    `INSERT INTO sessions (name, category, description, location, date, time, maxParticipants, isPublic, managementCode)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-    [name, category, description, location, date, time, maxParticipants, isPublicNum, managementCode]
-  );
+    const row = result.rows[0];
 
-  res.status(201).json({ message: 'Session created', data: result.rows[0] });
+    // Return camelCase keys for frontend
+    res.status(201).json({
+      message: 'Session created',
+      data: {
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        description: row.description,
+        location: row.location,
+        date: row.date,
+        time: row.time,
+        maxParticipants: row.maxparticipants,
+        managementCode: row.managementcode,
+        isPublic: row.ispublic
+      }
+    });
+  } catch (err) {
+    console.error('Error creating session:', err);
+    res.status(500).json({ message: 'Failed to create session' });
+  }
 });
 
-// // Get single session
-// app.get('/sessions/:id', async (req, res) => {
-//   const { id } = req.params;
-//   const result = await pool.query('SELECT * FROM sessions WHERE id = $1', [id]);
-//   if (result.rowCount === 0) return res.status(404).json({ message: 'Session not found' });
-//   res.json(result.rows[0]);
-// });
 
 // Get private session by management code
 app.get('/sessions/private/:mnC', async (req, res) => {
