@@ -321,13 +321,12 @@ const sampleUsers = [
 // ---------------------------
 async function seedData() {
   const insertSessionQuery = `
-    INSERT INTO sessions (id, name, category, description, location, date, time, maxParticipants, isPublic)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    INSERT INTO sessions ( name, category, description, location, date, time, maxParticipants, isPublic)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, )
     ON CONFLICT (id) DO NOTHING
   `;
   sampleSessions.forEach((s) => {
     pool.query(insertSessionQuery, [
-      s.id,
       s.name,
       s.category,
       s.description,
@@ -340,12 +339,12 @@ async function seedData() {
   });
 
   const insertUserQuery = `
-    INSERT INTO users (id, name)
-    VALUES ($1, $2)
+    INSERT INTO users ( name)
+    VALUES ($1)
     ON CONFLICT (id) DO NOTHING
   `;
   sampleUsers.forEach((u) => {
-    pool.query(insertUserQuery, [u.id, u.name]);
+    pool.query(insertUserQuery, [ u.name]);
   });
 }
 
